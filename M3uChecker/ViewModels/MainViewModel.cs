@@ -30,20 +30,23 @@ public partial class MainViewModel : ObservableObject
         _filteredView = CollectionViewSource.GetDefaultView(_allChannels);
         _filteredView.Filter = FilterChannel;
 
-        BrowseFileCommand    = new RelayCommand(async _ => await BrowseAndLoadAsync());
-        LoadFileCommand      = new RelayCommand(async _ => await LoadFileAsync(), _ => CanLoad);
-        LoadUrlCommand       = new RelayCommand(async _ => await LoadUrlAsync(), _ => CanLoadUrl);
-        CheckAllCommand      = new RelayCommand(async _ => await CheckChannelsAsync(CheckMode.All), _ => CanCheck);
-        CheckSelectedCommand = new RelayCommand(async _ => await CheckChannelsAsync(CheckMode.Selected), _ => CanCheckSelected);
-        StopCheckCommand     = new RelayCommand(_ => StopCheck());
-        PlayCommand          = new RelayCommand(_ => PlaySelected(), _ => CanPlay);
-        StopPlayCommand      = new RelayCommand(_ => _playbackTester.Stop());
-        SaveCommand          = new RelayCommand(_ => SaveOnlineChannels(), _ => _allChannels.Any());
-        SelectAllCommand     = new RelayCommand(_ => SetAllChecked(true));
-        SelectNoneCommand    = new RelayCommand(_ => SetAllChecked(false));
-        RestoreOrderCommand  = new RelayCommand(_ => RestoreOriginalOrder(), _ => _allChannels.Count > 0);
+        BrowseFileCommand      = new RelayCommand(async _ => await BrowseAndLoadAsync());
+        LoadFileCommand        = new RelayCommand(async _ => await LoadFileAsync(), _ => CanLoad);
+        LoadUrlCommand         = new RelayCommand(async _ => await LoadUrlAsync(), _ => CanLoadUrl);
+        CheckAllCommand        = new RelayCommand(async _ => await CheckChannelsAsync(CheckMode.All), _ => CanCheck);
+        CheckSelectedCommand   = new RelayCommand(async _ => await CheckChannelsAsync(CheckMode.Selected), _ => CanCheckSelected);
+        StopCheckCommand       = new RelayCommand(_ => StopCheck());
+        PlayCommand            = new RelayCommand(_ => PlaySelected(), _ => CanPlay);
+        StopPlayCommand        = new RelayCommand(_ => _playbackTester.Stop());
+        SaveCommand            = new RelayCommand(_ => SaveOnlineChannels(), _ => _allChannels.Any());
+        SelectAllCommand       = new RelayCommand(_ => SetAllChecked(true));
+        SelectNoneCommand      = new RelayCommand(_ => SetAllChecked(false));
+        RestoreOrderCommand    = new RelayCommand(_ => RestoreOriginalOrder(), _ => _allChannels.Count > 0);
+        OpenAboutCommand       = new RelayCommand(_ => OpenAbout());
+        ToggleLanguageCommand  = new RelayCommand(_ => LocalizationManager.Instance.Toggle());
 
-        StatusMessage = "就绪 — 请打开 M3U/M3U8 文件或输入 URL";
+        LocalizationManager.LanguageChanged += OnLanguageChanged;
+        StatusMessage = LocalizationManager.Instance.Get("Msg_Ready");
     }
 
     // ── 绑定属性 ─────────────────────────────────────────────
@@ -140,16 +143,38 @@ public partial class MainViewModel : ObservableObject
 
     // 统计
     private int _totalCount;
-    public int TotalCount { get => _totalCount; private set => SetProperty(ref _totalCount, value); }
+    public int TotalCount
+    {
+        get => _totalCount;
+        private set { if (SetProperty(ref _totalCount, value)) OnPropertyChanged(nameof(TotalCountDisplay)); }
+    }
 
     private int _onlineCount;
-    public int OnlineCount { get => _onlineCount; private set => SetProperty(ref _onlineCount, value); }
+    public int OnlineCount
+    {
+        get => _onlineCount;
+        private set { if (SetProperty(ref _onlineCount, value)) OnPropertyChanged(nameof(OnlineCountDisplay)); }
+    }
 
     private int _offlineCount;
-    public int OfflineCount { get => _offlineCount; private set => SetProperty(ref _offlineCount, value); }
+    public int OfflineCount
+    {
+        get => _offlineCount;
+        private set { if (SetProperty(ref _offlineCount, value)) OnPropertyChanged(nameof(OfflineCountDisplay)); }
+    }
 
     private int _checkedCount;
-    public int CheckedCount { get => _checkedCount; private set => SetProperty(ref _checkedCount, value); }
+    public int CheckedCount
+    {
+        get => _checkedCount;
+        private set { if (SetProperty(ref _checkedCount, value)) OnPropertyChanged(nameof(CheckedCountDisplay)); }
+    }
+
+    // 状态栏显示属性（本地化格式字符串）
+    public string TotalCountDisplay   => LocalizationManager.Instance.Format("Fmt_TotalChannels", TotalCount);
+    public string OnlineCountDisplay  => LocalizationManager.Instance.Format("Fmt_OnlineCount",   OnlineCount);
+    public string OfflineCountDisplay => LocalizationManager.Instance.Format("Fmt_OfflineCount",  OfflineCount);
+    public string CheckedCountDisplay => LocalizationManager.Instance.Format("Fmt_CheckedCount",  CheckedCount);
 
     // ── 检测配置 ─────────────────────────────────────────────
 
@@ -184,18 +209,42 @@ public partial class MainViewModel : ObservableObject
     public bool CanPlay          => SelectedChannel != null && _playbackTester.IsInitialized && !IsBusy;
 
     // ── 命令 ─────────────────────────────────────────────────
-    public ICommand BrowseFileCommand    { get; }
-    public ICommand LoadFileCommand      { get; }
-    public ICommand LoadUrlCommand       { get; }
-    public ICommand CheckAllCommand      { get; }
-    public ICommand CheckSelectedCommand { get; }
-    public ICommand StopCheckCommand     { get; }
-    public ICommand PlayCommand          { get; }
-    public ICommand StopPlayCommand      { get; }
-    public ICommand SaveCommand          { get; }
-    public ICommand SelectAllCommand     { get; }
-    public ICommand SelectNoneCommand    { get; }
-    public ICommand RestoreOrderCommand  { get; }
+    public ICommand BrowseFileCommand     { get; }
+    public ICommand LoadFileCommand       { get; }
+    public ICommand LoadUrlCommand        { get; }
+    public ICommand CheckAllCommand       { get; }
+    public ICommand CheckSelectedCommand  { get; }
+    public ICommand StopCheckCommand      { get; }
+    public ICommand PlayCommand           { get; }
+    public ICommand StopPlayCommand       { get; }
+    public ICommand SaveCommand           { get; }
+    public ICommand SelectAllCommand      { get; }
+    public ICommand SelectNoneCommand     { get; }
+    public ICommand RestoreOrderCommand   { get; }
+    public ICommand OpenAboutCommand      { get; }
+    public ICommand ToggleLanguageCommand { get; }
+
+    // ── 语言切换 ────────────────────────────────────────────────
+    private void OnLanguageChanged(object? sender, EventArgs e)
+    {
+        // 刷新状态栏格式字符串
+        OnPropertyChanged(nameof(TotalCountDisplay));
+        OnPropertyChanged(nameof(OnlineCountDisplay));
+        OnPropertyChanged(nameof(OfflineCountDisplay));
+        OnPropertyChanged(nameof(CheckedCountDisplay));
+        // 刷新列表中每个频道的状态文字
+        foreach (var ch in _allChannels)
+            ch.NotifyStatusTextChanged();
+    }
+
+    private static void OpenAbout()
+    {
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+        {
+            FileName        = "https://github.com/qiuhaotc/M3uChecker",
+            UseShellExecute = true
+        });
+    }
 
     // ── LibVLC ───────────────────────────────────────────────
     public void InitializeLibVlc()
@@ -206,7 +255,7 @@ public partial class MainViewModel : ObservableObject
             OnPropertyChanged(nameof(MediaPlayer));
             OnPropertyChanged(nameof(CanPlay));
         }
-        catch (Exception ex) { StatusMessage = $"LibVLC 初始化失败: {ex.Message}"; }
+        catch (Exception ex) { StatusMessage = LocalizationManager.Instance.Format("Msg_VlcFailed", ex.Message); }
     }
 
     // ── 载入文件 ─────────────────────────────────────────────
@@ -214,8 +263,8 @@ public partial class MainViewModel : ObservableObject
     {
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
-            Title  = "选择 M3U/M3U8 文件",
-            Filter = "M3U 播放列表 (*.m3u;*.m3u8)|*.m3u;*.m3u8|所有文件 (*.*)|*.*"
+            Title  = LocalizationManager.Instance.Get("Dialog_OpenTitle"),
+            Filter = LocalizationManager.Instance.Get("Dialog_OpenFilter")
         };
         if (dialog.ShowDialog() == true)
         {
@@ -228,8 +277,8 @@ public partial class MainViewModel : ObservableObject
     {
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
-            Title  = "选择 M3U/M3U8 文件",
-            Filter = "M3U 播放列表 (*.m3u;*.m3u8)|*.m3u;*.m3u8|所有文件 (*.*)|*.*"
+            Title  = LocalizationManager.Instance.Get("Dialog_OpenTitle"),
+            Filter = LocalizationManager.Instance.Get("Dialog_OpenFilter")
         };
         if (dialog.ShowDialog() == true)
             FilePath = dialog.FileName;
@@ -239,14 +288,14 @@ public partial class MainViewModel : ObservableObject
     {
         if (string.IsNullOrWhiteSpace(_filePath)) return;
         IsBusy = true;
-        StatusMessage = "正在解析播放列表...";
+        StatusMessage = LocalizationManager.Instance.Get("Msg_Parsing");
         try
         {
             var playlist = await _parser.ParseFromFileAsync(_filePath);
             LoadChannelItems(playlist);
-            StatusMessage = $"已载入 {playlist.ChannelCount} 个频道";
+            StatusMessage = LocalizationManager.Instance.Format("Msg_Loaded", playlist.ChannelCount);
         }
-        catch (Exception ex) { StatusMessage = $"载入失败: {ex.Message}"; }
+        catch (Exception ex) { StatusMessage = LocalizationManager.Instance.Format("Msg_LoadFailed", ex.Message); }
         finally { IsBusy = false; }
     }
 
@@ -254,14 +303,14 @@ public partial class MainViewModel : ObservableObject
     {
         if (string.IsNullOrWhiteSpace(_urlInput)) return;
         IsBusy = true;
-        StatusMessage = "正在下载播放列表...";
+        StatusMessage = LocalizationManager.Instance.Get("Msg_Downloading");
         try
         {
             var playlist = await _parser.ParseFromUrlAsync(_urlInput);
             LoadChannelItems(playlist);
-            StatusMessage = $"已载入 {playlist.ChannelCount} 个频道";
+            StatusMessage = LocalizationManager.Instance.Format("Msg_Loaded", playlist.ChannelCount);
         }
-        catch (Exception ex) { StatusMessage = $"载入失败: {ex.Message}"; }
+        catch (Exception ex) { StatusMessage = LocalizationManager.Instance.Format("Msg_LoadFailed", ex.Message); }
         finally { IsBusy = false; }
     }
 
@@ -334,12 +383,13 @@ public partial class MainViewModel : ObservableObject
 
             // Throttle status text to reduce layout passes
             if (completed % 5 == 0 || completed == targets.Count)
-                StatusMessage = $"验证中 ({completed}/{targets.Count}) — 在线: {online}  离线: {offline}";
+                StatusMessage = LocalizationManager.Instance.Format(
+                    "Msg_Validating", completed, targets.Count, online, offline);
         });
 
         try
         {
-            StatusMessage = $"开始验证 {targets.Count} 个频道...";
+            StatusMessage = LocalizationManager.Instance.Format("Msg_StartValidating", targets.Count);
 
             // 必须用 Task.Run 将验证逻辑推到线程池——
             // ValidateChannelsAsync 内部 .Select(async ...).ToList() 会立即创建所有 Task，
@@ -353,12 +403,15 @@ public partial class MainViewModel : ObservableObject
                 maxConcurrency:  snapshot.MaxConcurrency,
                 retryCount:      snapshot.RetryCount));
 
-            StatusMessage = $"验证完成 — 在线: {OnlineCount}  离线: {OfflineCount}  " +
-                $"超时/不可达: {_allChannels.Count(c => c.Status is ValidationStatus.Timeout or ValidationStatus.Unreachable)}";
+            StatusMessage = LocalizationManager.Instance.Format(
+                "Msg_Done",
+                OnlineCount,
+                OfflineCount,
+                _allChannels.Count(c => c.Status is ValidationStatus.Timeout or ValidationStatus.Unreachable));
         }
         catch (OperationCanceledException)
         {
-            StatusMessage = "验证已停止";
+            StatusMessage = LocalizationManager.Instance.Get("Msg_Stopped");
         }
         finally
         {
@@ -381,13 +434,13 @@ public partial class MainViewModel : ObservableObject
     public void PlaySelected()
     {
         if (SelectedChannel == null || !_playbackTester.IsInitialized) return;
+        var name = SelectedChannel.Name;
         Task.Run(() =>
         {
             bool started = _playbackTester.Play(SelectedChannel.Channel);
             System.Windows.Application.Current.Dispatcher.InvokeAsync(() =>
-                StatusMessage = started
-                    ? $"正在播放: {SelectedChannel.Name}"
-                    : $"无法启动: {SelectedChannel.Name}");
+                StatusMessage = LocalizationManager.Instance.Format(
+                    started ? "Msg_Playing" : "Msg_PlayFailed", name));
         });
     }
 
@@ -420,14 +473,14 @@ public partial class MainViewModel : ObservableObject
 
         if (online.Count == 0)
         {
-            StatusMessage = "没有在线频道可保存，请先验证";
+            StatusMessage = LocalizationManager.Instance.Get("Msg_NoOnline");
             return;
         }
 
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
-            Title    = "保存在线频道",
-            Filter   = "M3U 播放列表 (*.m3u)|*.m3u|M3U8 播放列表 (*.m3u8)|*.m3u8",
+            Title    = LocalizationManager.Instance.Get("Dialog_SaveTitle"),
+            Filter   = LocalizationManager.Instance.Get("Dialog_SaveFilter"),
             FileName = "online_channels.m3u"
         };
         if (dialog.ShowDialog() != true) return;
@@ -444,7 +497,7 @@ public partial class MainViewModel : ObservableObject
             sb.AppendLine(item.Url);
         }
         File.WriteAllText(dialog.FileName, sb.ToString(), Encoding.UTF8);
-        StatusMessage = $"已保存 {online.Count} 个在线频道到 {dialog.FileName}";
+        StatusMessage = LocalizationManager.Instance.Format("Msg_Saved", online.Count, dialog.FileName);
     }
 
     // ── 辅助 ─────────────────────────────────────────────────

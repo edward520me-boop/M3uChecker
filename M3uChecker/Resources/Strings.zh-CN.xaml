@@ -1,0 +1,58 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:s="clr-namespace:System;assembly=mscorlib">
+
+    <!-- Sidebar -->
+    <s:String x:Key="SideBtn_Open">打开 M3U</s:String>
+    <s:String x:Key="SideBtn_CheckAll">检查全部</s:String>
+    <s:String x:Key="SideBtn_CheckSel">检查选中</s:String>
+    <s:String x:Key="SideBtn_StopCheck">停止检查</s:String>
+    <s:String x:Key="SideBtn_Save">保存在线</s:String>
+    <s:String x:Key="SideBtn_SelectAll">全选</s:String>
+    <s:String x:Key="SideBtn_SelectNone">全不选</s:String>
+    <s:String x:Key="SideBtn_RestoreOrder">恢复原序</s:String>
+    <s:String x:Key="SideBtn_About">关于</s:String>
+    <s:String x:Key="SideBtn_Lang">English</s:String>
+
+    <!-- Stats -->
+    <s:String x:Key="Stat_Total">总频道</s:String>
+    <s:String x:Key="Stat_Online">在线</s:String>
+    <s:String x:Key="Stat_Offline">离线</s:String>
+
+    <!-- Toolbar -->
+    <s:String x:Key="Label_File">文件:</s:String>
+    <s:String x:Key="Btn_Browse">浏览</s:String>
+    <s:String x:Key="Btn_Load">加载</s:String>
+    <s:String x:Key="Btn_LoadUrl">加载URL</s:String>
+
+    <!-- Filter bar -->
+    <s:String x:Key="Label_Search">搜索:</s:String>
+    <s:String x:Key="Label_Filter">筛选:</s:String>
+    <s:String x:Key="Filter_All">所有</s:String>
+    <s:String x:Key="Filter_Online">在线</s:String>
+    <s:String x:Key="Filter_Offline">离线</s:String>
+    <s:String x:Key="Filter_Unchecked">未检查</s:String>
+    <s:String x:Key="Btn_CheckAll2">检查全部</s:String>
+    <s:String x:Key="Btn_CheckSel2">检查选中</s:String>
+    <s:String x:Key="Btn_Stop">停止</s:String>
+
+    <!-- Settings -->
+    <s:String x:Key="Label_Settings">检测设置:</s:String>
+    <s:String x:Key="Label_Timeout">超时(秒):</s:String>
+    <s:String x:Key="Label_Retry">重试(次):</s:String>
+    <s:String x:Key="Label_Threads">线程数:</s:String>
+    <s:String x:Key="Label_DefaultHint">（默认: 超时 2s / 重试 1次 / 线程 20）</s:String>
+
+    <!-- DataGrid Columns -->
+    <s:String x:Key="Col_Name">频道名称</s:String>
+    <s:String x:Key="Col_Status">状态</s:String>
+    <s:String x:Key="Col_Group">分组</s:String>
+    <s:String x:Key="Col_Server">服务器</s:String>
+    <s:String x:Key="Col_Message">消息</s:String>
+
+    <!-- Video Panel -->
+    <s:String x:Key="Btn_Play">播放</s:String>
+    <s:String x:Key="Btn_StopPlay">停止</s:String>
+    <s:String x:Key="Label_NoChannel">未选择</s:String>
+
+</ResourceDictionary>

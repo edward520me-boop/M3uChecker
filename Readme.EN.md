@@ -32,6 +32,7 @@ A WPF-based M3U/M3U8 playlist checker that concurrently validates channel availa
 - **Drag-and-Drop Sorting**: Reorder channels manually by dragging rows; restore original order with one click
 - **Batch Selection**: Select All / Deselect All, or run checks only on selected channels
 - **Export Online Channels**: Save all online channels to a new M3U file with one click
+- **Chinese / English UI**: Automatically matches the system language on startup; switch at any time via the sidebar button
 - **MVVM Architecture**: Built on CommunityToolkit.Mvvm — responsive data binding, UI never freezes
 
 ---

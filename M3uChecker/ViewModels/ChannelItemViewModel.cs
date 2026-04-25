@@ -1,6 +1,7 @@
 ﻿using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using M3uChecker.Models;
+using M3uChecker.Services;
 
 namespace M3uChecker.ViewModels;
 
@@ -65,13 +66,16 @@ public class ChannelItemViewModel : INotifyPropertyChanged
 
     public string StatusText => _status switch
     {
-        ValidationStatus.Valid       => "在线",
-        ValidationStatus.Invalid     => "离线",
-        ValidationStatus.Timeout     => "超时",
-        ValidationStatus.Unreachable => "不可达",
-        ValidationStatus.Unknown     => "未检查",
-        _                            => "未知"
+        ValidationStatus.Valid       => LocalizationManager.Instance.Get("Status_Valid"),
+        ValidationStatus.Invalid     => LocalizationManager.Instance.Get("Status_Invalid"),
+        ValidationStatus.Timeout     => LocalizationManager.Instance.Get("Status_Timeout"),
+        ValidationStatus.Unreachable => LocalizationManager.Instance.Get("Status_Unreachable"),
+        ValidationStatus.Unknown     => LocalizationManager.Instance.Get("Status_Unknown"),
+        _                            => LocalizationManager.Instance.Get("Status_Unknown")
     };
+
+    /// <summary>当语言切换时由 MainViewModel 调用，以刷新绑定的状态文字。</summary>
+    public void NotifyStatusTextChanged() => OnPropertyChanged(nameof(StatusText));
 
     private string _message = string.Empty;
     public string Message

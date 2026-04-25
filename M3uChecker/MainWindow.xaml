@@ -4,6 +4,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vlc="clr-namespace:LibVLCSharp.WPF;assembly=LibVLCSharp.WPF"
+        xmlns:models="clr-namespace:M3uChecker.Models"
         mc:Ignorable="d"
         Title="M3U Checker" Height="740" Width="1280"
         MinHeight="560" MinWidth="960"
@@ -131,16 +132,16 @@
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Foreground" Value="{StaticResource UnknownBrush}"/>
             <Style.Triggers>
-                <DataTrigger Binding="{Binding StatusText}" Value="在线">
+                <DataTrigger Binding="{Binding Status}" Value="{x:Static models:ValidationStatus.Valid}">
                     <Setter Property="Foreground" Value="{StaticResource OnlineBrush}"/>
                 </DataTrigger>
-                <DataTrigger Binding="{Binding StatusText}" Value="离线">
+                <DataTrigger Binding="{Binding Status}" Value="{x:Static models:ValidationStatus.Invalid}">
                     <Setter Property="Foreground" Value="{StaticResource OfflineBrush}"/>
                 </DataTrigger>
-                <DataTrigger Binding="{Binding StatusText}" Value="超时">
+                <DataTrigger Binding="{Binding Status}" Value="{x:Static models:ValidationStatus.Timeout}">
                     <Setter Property="Foreground" Value="{StaticResource TimeoutBrush}"/>
                 </DataTrigger>
-                <DataTrigger Binding="{Binding StatusText}" Value="不可达">
+                <DataTrigger Binding="{Binding Status}" Value="{x:Static models:ValidationStatus.Unreachable}">
                     <Setter Property="Foreground" Value="{StaticResource OfflineBrush}"/>
                 </DataTrigger>
             </Style.Triggers>
@@ -174,24 +175,29 @@
                                Foreground="White" TextAlignment="Center"/>
                 </Border>
                 <StackPanel DockPanel.Dock="Top">
-                    <Button Content="打开 M3U"  Style="{StaticResource SideBtn}"
+                    <Button Content="{DynamicResource SideBtn_Open}"      Style="{StaticResource SideBtn}"
                             Command="{Binding BrowseFileCommand}"/>
-                    <Button Content="检查全部"  Style="{StaticResource SideBtn}"
+                    <Button Content="{DynamicResource SideBtn_CheckAll}"  Style="{StaticResource SideBtn}"
                             Command="{Binding CheckAllCommand}" IsEnabled="{Binding CanCheck}"/>
-                    <Button Content="检查选中"  Style="{StaticResource SideBtn}"
+                    <Button Content="{DynamicResource SideBtn_CheckSel}"  Style="{StaticResource SideBtn}"
                             Command="{Binding CheckSelectedCommand}"/>
-                    <Button Content="停止检查"  Style="{StaticResource SideBtn}"
+                    <Button Content="{DynamicResource SideBtn_StopCheck}" Style="{StaticResource SideBtn}"
                             Command="{Binding StopCheckCommand}"
                             IsEnabled="{Binding IsValidating}"/>
-                    <Button Content="保存在线"  Style="{StaticResource SideBtn}"
+                    <Button Content="{DynamicResource SideBtn_Save}"      Style="{StaticResource SideBtn}"
                             Command="{Binding SaveCommand}"/>
                     <Separator Background="#22FFFFFF" Margin="12,6"/>
-                    <Button Content="全选"      Style="{StaticResource SideBtn}"
+                    <Button Content="{DynamicResource SideBtn_SelectAll}"     Style="{StaticResource SideBtn}"
                             Command="{Binding SelectAllCommand}"/>
-                    <Button Content="全不选"    Style="{StaticResource SideBtn}"
+                    <Button Content="{DynamicResource SideBtn_SelectNone}"    Style="{StaticResource SideBtn}"
                             Command="{Binding SelectNoneCommand}"/>
-                    <Button Content="恢复原序"  Style="{StaticResource SideBtn}"
+                    <Button Content="{DynamicResource SideBtn_RestoreOrder}"  Style="{StaticResource SideBtn}"
                             Command="{Binding RestoreOrderCommand}"/>
+                    <Separator Background="#22FFFFFF" Margin="12,6"/>
+                    <Button Content="{DynamicResource SideBtn_Lang}"  Style="{StaticResource SideBtn}"
+                            Command="{Binding ToggleLanguageCommand}"/>
+                    <Button Content="{DynamicResource SideBtn_About}" Style="{StaticResource SideBtn}"
+                            Command="{Binding OpenAboutCommand}"/>
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -218,7 +224,7 @@
                 <Border Grid.Column="0" Background="{StaticResource StatBoxBrush}"
                         CornerRadius="5" Margin="0,0,4,0" Padding="10,8">
                     <StackPanel HorizontalAlignment="Center">
-                        <TextBlock Text="总频道" Foreground="White" FontSize="11"
+                        <TextBlock Text="{DynamicResource Stat_Total}" Foreground="White" FontSize="11"
                                    HorizontalAlignment="Center" Opacity="0.8"/>
                         <TextBlock Text="{Binding TotalCount}" Foreground="White"
                                    FontSize="28" FontWeight="Bold" HorizontalAlignment="Center"/>
@@ -227,7 +233,7 @@
                 <Border Grid.Column="1" Background="{StaticResource StatBoxBrush}"
                         CornerRadius="5" Margin="2,0,2,0" Padding="10,8">
                     <StackPanel HorizontalAlignment="Center">
-                        <TextBlock Text="在线" Foreground="#A8FFB0" FontSize="11"
+                        <TextBlock Text="{DynamicResource Stat_Online}" Foreground="#A8FFB0" FontSize="11"
                                    HorizontalAlignment="Center" Opacity="0.9"/>
                         <TextBlock Text="{Binding OnlineCount}" Foreground="#A8FFB0"
                                    FontSize="28" FontWeight="Bold" HorizontalAlignment="Center"/>
@@ -236,7 +242,7 @@
                 <Border Grid.Column="2" Background="{StaticResource StatBoxBrush}"
                         CornerRadius="5" Margin="4,0,0,0" Padding="10,8">
                     <StackPanel HorizontalAlignment="Center">
-                        <TextBlock Text="离线" Foreground="#FFB0A8" FontSize="11"
+                        <TextBlock Text="{DynamicResource Stat_Offline}" Foreground="#FFB0A8" FontSize="11"
                                    HorizontalAlignment="Center" Opacity="0.9"/>
                         <TextBlock Text="{Binding OfflineCount}" Foreground="#FFB0A8"
                                    FontSize="28" FontWeight="Bold" HorizontalAlignment="Center"/>
@@ -258,14 +264,14 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="文件:" VerticalAlignment="Center"
+                    <TextBlock Grid.Column="0" Text="{DynamicResource Label_File}" VerticalAlignment="Center"
                                Foreground="#666" Margin="0,0,5,0" FontSize="12"/>
                     <TextBox   Grid.Column="1" Text="{Binding FilePath, UpdateSourceTrigger=PropertyChanged}"
                                VerticalAlignment="Center" Padding="4,3" FontSize="12"
                                BorderBrush="#CCC" BorderThickness="1"/>
-                    <Button    Grid.Column="2" Content="浏览" Style="{StaticResource ToolBtn}"
+                    <Button    Grid.Column="2" Content="{DynamicResource Btn_Browse}" Style="{StaticResource ToolBtn}"
                                Command="{Binding BrowseFileCommand}" Margin="5,0,0,0"/>
-                    <Button    Grid.Column="3" Content="加载" Style="{StaticResource ToolBtn}"
+                    <Button    Grid.Column="3" Content="{DynamicResource Btn_Load}" Style="{StaticResource ToolBtn}"
                                Command="{Binding LoadFileCommand}" IsEnabled="{Binding CanLoad}"
                                Margin="3,0,0,0"/>
                     <TextBlock Grid.Column="5" Text="URL:" VerticalAlignment="Center"
@@ -273,7 +279,7 @@
                     <TextBox   Grid.Column="6" Text="{Binding UrlInput, UpdateSourceTrigger=PropertyChanged}"
                                VerticalAlignment="Center" Padding="4,3" FontSize="12"
                                BorderBrush="#CCC" BorderThickness="1"/>
-                    <Button    Grid.Column="7" Content="加载URL" Style="{StaticResource ToolBtn}"
+                    <Button    Grid.Column="7" Content="{DynamicResource Btn_LoadUrl}" Style="{StaticResource ToolBtn}"
                                Command="{Binding LoadUrlCommand}" IsEnabled="{Binding CanLoadUrl}"
                                Margin="5,0,0,0"/>
                 </Grid>
@@ -298,31 +304,31 @@
                     CornerRadius="4" Padding="8,5">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                        <Button Content="检查全部" Style="{StaticResource ToolBtn}"
+                        <Button Content="{DynamicResource Btn_CheckAll2}" Style="{StaticResource ToolBtn}"
                                 Command="{Binding CheckAllCommand}" IsEnabled="{Binding CanCheck}"/>
-                        <Button Content="检查选中" Style="{StaticResource ToolBtn}"
+                        <Button Content="{DynamicResource Btn_CheckSel2}" Style="{StaticResource ToolBtn}"
                                 Command="{Binding CheckSelectedCommand}"/>
-                        <Button Content="停止" Style="{StaticResource StopBtn}"
+                        <Button Content="{DynamicResource Btn_Stop}" Style="{StaticResource StopBtn}"
                                 Command="{Binding StopCheckCommand}"
                                 IsEnabled="{Binding IsValidating}"/>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="搜索:" VerticalAlignment="Center"
+                        <TextBlock Text="{DynamicResource Label_Search}" VerticalAlignment="Center"
                                    Foreground="#666" Margin="0,0,5,0" FontSize="12"/>
                         <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                                  Width="160" VerticalAlignment="Center" Padding="5,3"
                                  FontSize="12" BorderBrush="#CCC" BorderThickness="1"/>
                         <Separator Width="1" Margin="10,2" Background="#DDD"/>
-                        <TextBlock Text="筛选:" VerticalAlignment="Center"
+                        <TextBlock Text="{DynamicResource Label_Filter}" VerticalAlignment="Center"
                                    Foreground="#666" Margin="0,0,8,0" FontSize="12"/>
-                        <RadioButton Content="所有"   Style="{StaticResource FilterRadio}"
+                        <RadioButton Content="{DynamicResource Filter_All}"       Style="{StaticResource FilterRadio}"
                                      IsChecked="True" GroupName="SF"
                                      Checked="OnStatusFilterChanged" Tag="All"/>
-                        <RadioButton Content="在线"   Style="{StaticResource FilterRadio}"
+                        <RadioButton Content="{DynamicResource Filter_Online}"    Style="{StaticResource FilterRadio}"
                                      GroupName="SF" Checked="OnStatusFilterChanged" Tag="Online"/>
-                        <RadioButton Content="离线"   Style="{StaticResource FilterRadio}"
+                        <RadioButton Content="{DynamicResource Filter_Offline}"   Style="{StaticResource FilterRadio}"
                                      GroupName="SF" Checked="OnStatusFilterChanged" Tag="Offline"/>
-                        <RadioButton Content="未检查" Style="{StaticResource FilterRadio}"
+                        <RadioButton Content="{DynamicResource Filter_Unchecked}" Style="{StaticResource FilterRadio}"
                                      GroupName="SF" Checked="OnStatusFilterChanged" Tag="Unchecked"/>
                     </StackPanel>
                 </DockPanel>
@@ -332,21 +338,21 @@
             <Border Grid.Row="4" Margin="8,4,8,0" Background="White"
                     CornerRadius="4" Padding="10,5">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="检测设置:" FontSize="12" Foreground="#555"
+                    <TextBlock Text="{DynamicResource Label_Settings}" FontSize="12" Foreground="#555"
                                VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <TextBlock Text="超时(秒):" FontSize="12" Foreground="#666"
+                    <TextBlock Text="{DynamicResource Label_Timeout}" FontSize="12" Foreground="#666"
                                VerticalAlignment="Center" Margin="0,0,4,0"/>
                     <TextBox Style="{StaticResource SettingBox}"
                              Text="{Binding TimeoutSeconds, UpdateSourceTrigger=PropertyChanged}"/>
-                    <TextBlock Text="重试(次):" FontSize="12" Foreground="#666"
+                    <TextBlock Text="{DynamicResource Label_Retry}" FontSize="12" Foreground="#666"
                                VerticalAlignment="Center" Margin="12,0,4,0"/>
                     <TextBox Style="{StaticResource SettingBox}"
                              Text="{Binding RetryCount, UpdateSourceTrigger=PropertyChanged}"/>
-                    <TextBlock Text="线程数:" FontSize="12" Foreground="#666"
+                    <TextBlock Text="{DynamicResource Label_Threads}" FontSize="12" Foreground="#666"
                                VerticalAlignment="Center" Margin="12,0,4,0"/>
                     <TextBox Style="{StaticResource SettingBox}"
                              Text="{Binding MaxConcurrency, UpdateSourceTrigger=PropertyChanged}"/>
-                    <TextBlock Text="（默认: 超时 2s / 重试 1次 / 线程 20）"
+                    <TextBlock Text="{DynamicResource Label_DefaultHint}"
                                FontSize="11" Foreground="#999" VerticalAlignment="Center"
                                Margin="14,0,0,0"/>
                 </StackPanel>
@@ -412,10 +418,19 @@
                         <DataGridTextColumn Header="#" Binding="{Binding OriginalIndex}"
                                             Width="40" IsReadOnly="True"
                                             SortMemberPath="OriginalIndex"/>
-                        <DataGridTextColumn Header="频道名称" Binding="{Binding Name}"
-                                            Width="160" IsReadOnly="True"/>
-                        <DataGridTemplateColumn Header="状态" Width="68" SortMemberPath="StatusText"
+                        <DataGridTextColumn Width="160" IsReadOnly="True">
+                            <DataGridTextColumn.Header>
+                                <TextBlock Text="{DynamicResource Col_Name}"/>
+                            </DataGridTextColumn.Header>
+                            <DataGridTextColumn.Binding>
+                                <Binding Path="Name"/>
+                            </DataGridTextColumn.Binding>
+                        </DataGridTextColumn>
+                        <DataGridTemplateColumn Width="68" SortMemberPath="StatusText"
                                                 IsReadOnly="True">
+                            <DataGridTemplateColumn.Header>
+                                <TextBlock Text="{DynamicResource Col_Status}"/>
+                            </DataGridTemplateColumn.Header>
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding StatusText}"
@@ -424,11 +439,32 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="分组"   Binding="{Binding Group}"  Width="90"  IsReadOnly="True"/>
-                        <DataGridTextColumn Header="服务器" Binding="{Binding Server}" Width="130" IsReadOnly="True"/>
+                        <DataGridTextColumn Width="90"  IsReadOnly="True">
+                            <DataGridTextColumn.Header>
+                                <TextBlock Text="{DynamicResource Col_Group}"/>
+                            </DataGridTextColumn.Header>
+                            <DataGridTextColumn.Binding>
+                                <Binding Path="Group"/>
+                            </DataGridTextColumn.Binding>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn Width="130" IsReadOnly="True">
+                            <DataGridTextColumn.Header>
+                                <TextBlock Text="{DynamicResource Col_Server}"/>
+                            </DataGridTextColumn.Header>
+                            <DataGridTextColumn.Binding>
+                                <Binding Path="Server"/>
+                            </DataGridTextColumn.Binding>
+                        </DataGridTextColumn>
                         <DataGridTextColumn Header="URL"   Binding="{Binding Url}"   Width="*"   IsReadOnly="True"/>
                         <DataGridTextColumn Header="ms"    Binding="{Binding ResponseTimeMs}" Width="55" IsReadOnly="True"/>
-                        <DataGridTextColumn Header="消息"  Binding="{Binding Message}" Width="120" IsReadOnly="True"/>
+                        <DataGridTextColumn Width="120" IsReadOnly="True">
+                            <DataGridTextColumn.Header>
+                                <TextBlock Text="{DynamicResource Col_Message}"/>
+                            </DataGridTextColumn.Header>
+                            <DataGridTextColumn.Binding>
+                                <Binding Path="Message"/>
+                            </DataGridTextColumn.Binding>
+                        </DataGridTextColumn>
                     </DataGrid.Columns>
                 </DataGrid>
 
@@ -451,12 +487,12 @@
 
                     <Border Grid.Row="1" Background="#222" Padding="6,5">
                         <DockPanel>
-                            <Button Content="播放" Style="{StaticResource PlayCtrlBtn}"
+                            <Button Content="{DynamicResource Btn_Play}" Style="{StaticResource PlayCtrlBtn}"
                                     Command="{Binding PlayCommand}" IsEnabled="{Binding CanPlay}"
                                     Width="46" Margin="0,0,4,0"/>
-                            <Button Content="停止" Style="{StaticResource PlayCtrlBtn}"
+                            <Button Content="{DynamicResource Btn_StopPlay}" Style="{StaticResource PlayCtrlBtn}"
                                     Command="{Binding StopPlayCommand}" Width="46"/>
-                            <TextBlock Text="{Binding SelectedChannel.Name, FallbackValue='未选择'}"
+                            <TextBlock Text="{Binding SelectedChannel.Name, FallbackValue=''}"
                                        Foreground="#AAA" FontSize="11" MaxWidth="100"
                                        TextTrimming="CharacterEllipsis"
                                        VerticalAlignment="Center" Margin="8,0,0,0"/>
@@ -484,22 +520,22 @@
             <StatusBar Grid.Row="6" Background="{StaticResource SidebarBrush}">
                 <StatusBarItem>
                     <TextBlock Foreground="White" FontSize="11"
-                               Text="{Binding TotalCount, StringFormat='共 {0} 个频道'}"/>
+                               Text="{Binding TotalCountDisplay}"/>
                 </StatusBarItem>
                 <Separator Background="#22FFFFFF"/>
                 <StatusBarItem>
                     <TextBlock Foreground="#A8FFB0" FontSize="11"
-                               Text="{Binding OnlineCount, StringFormat='在线: {0}'}"/>
+                               Text="{Binding OnlineCountDisplay}"/>
                 </StatusBarItem>
                 <Separator Background="#22FFFFFF"/>
                 <StatusBarItem>
                     <TextBlock Foreground="#FFB0A8" FontSize="11"
-                               Text="{Binding OfflineCount, StringFormat='离线: {0}'}"/>
+                               Text="{Binding OfflineCountDisplay}"/>
                 </StatusBarItem>
                 <Separator Background="#22FFFFFF"/>
                 <StatusBarItem>
                     <TextBlock Foreground="#FFEB99" FontSize="11"
-                               Text="{Binding CheckedCount, StringFormat='已检查: {0}'}"/>
+                               Text="{Binding CheckedCountDisplay}"/>
                 </StatusBarItem>
                 <StatusBarItem HorizontalAlignment="Right">
                     <TextBlock Foreground="#CCC" FontSize="11" Margin="0,0,8,0"

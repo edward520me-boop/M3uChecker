@@ -1,13 +1,15 @@
-﻿using System.Configuration;
-using System.Data;
-using System.Windows;
+﻿using System.Windows;
+using M3uChecker.Services;
 
 namespace M3uChecker;
 
-/// <summary>
-/// Interaction logic for App.xaml
-/// </summary>
 public partial class App : Application
 {
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        // 在 MainWindow 创建之前根据系统语言设置资源字典
+        LocalizationManager.Instance.InitFromSystemLanguage();
+        base.OnStartup(e);
+    }
 }
 
