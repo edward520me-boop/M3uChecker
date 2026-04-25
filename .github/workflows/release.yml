@@ -1,0 +1,95 @@
+name: Build & Release
+
+on:
+  push:
+    branches:
+      - main
+      - master
+
+permissions:
+  contents: write
+
+jobs:
+  # ─── Build and package zip for x64 and x86 ──────────────────────────────
+  build:
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        arch: [x64, x86]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore NuGet packages
+        run: dotnet restore M3uChecker/M3uChecker.csproj
+
+      - name: Publish (${{ matrix.arch }})
+        run: |
+          dotnet publish M3uChecker/M3uChecker.csproj `
+            -c Release `
+            -r win-${{ matrix.arch }} `
+            --self-contained true `
+            -o publish/${{ matrix.arch }}
+        shell: pwsh
+
+      - name: Package zip (${{ matrix.arch }})
+        run: |
+          $version = "1.0.${{ github.run_number }}"
+          $zipName = "M3uChecker-$version-win-${{ matrix.arch }}.zip"
+          Compress-Archive -Path publish/${{ matrix.arch }}/* -DestinationPath $zipName
+        shell: pwsh
+
+      - name: Upload zip artifact (${{ matrix.arch }})
+        uses: actions/upload-artifact@v4
+        with:
+          name: zip-${{ matrix.arch }}
+          path: "*.zip"
+          if-no-files-found: error
+
+  # ─── Create GitHub Release ───────────────────────────────────────────────
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download x64 zip
+        uses: actions/download-artifact@v4
+        with:
+          name: zip-x64
+          path: release-assets
+
+      - name: Download x86 zip
+        uses: actions/download-artifact@v4
+        with:
+          name: zip-x86
+          path: release-assets
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: "M3U Checker v1.0.${{ github.run_number }}"
+          body: |
+            ## M3U Checker v1.0.${{ github.run_number }}
+
+            Built from commit ${{ github.sha }} on branch `${{ github.ref_name }}`.
+
+            ### Downloads
+
+            | File | Architecture |
+            |------|-------------|
+            | `M3uChecker-*-win-x64.zip` | Windows 64-bit (recommended) |
+            | `M3uChecker-*-win-x86.zip` | Windows 32-bit |
+
+            ### Usage
+            Extract the zip and run `M3uChecker.exe` directly — no installation required.
+            The .NET 10 runtime and LibVLC libraries are bundled inside.
+          draft: false
+          prerelease: false
+          files: release-assets/*.zip
