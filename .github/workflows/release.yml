@@ -38,6 +38,19 @@ jobs:
             -o publish/${{ matrix.arch }}
         shell: pwsh
 
+      - name: Remove mismatched libvlc arch (${{ matrix.arch }})
+        run: |
+          if ("${{ matrix.arch }}" -eq "x64") {
+            $drop = "publish/x64/libvlc/win-x86"
+          } else {
+            $drop = "publish/x86/libvlc/win-x64"
+          }
+          if (Test-Path $drop) {
+            Remove-Item $drop -Recurse -Force
+            Write-Host "Removed $drop"
+          }
+        shell: pwsh
+
       - name: Package zip (${{ matrix.arch }})
         run: |
           $version = "1.0.${{ github.run_number }}"
