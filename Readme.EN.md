@@ -2,7 +2,7 @@
 
 English | [中文](Readme.md)
 
-A WPF-based M3U/M3U8 playlist checker that concurrently validates channel availability and provides real-time video stream preview.
+A WPF-based M3U/M3U8/IPTV playlist checker that concurrently validates IPTV channel availability and provides real-time video stream preview.
 
 ---
 
