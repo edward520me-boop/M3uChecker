@@ -1,12 +1,14 @@
 name: Build & Release
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
       - master
     paths:
       - 'M3uChecker/**'
+      - '.github/workflows/release.yml'
 
 permissions:
   contents: write
